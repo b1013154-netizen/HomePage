@@ -59,7 +59,10 @@
   drawer.className = 'pg-drawer';
   drawer.setAttribute('aria-labelledby', 'pg-drawer-title');
   drawer.innerHTML = `<div class="pg-drawer-top"><span>PLAYGROUND / MENU</span><button type="button" class="pg-close" aria-label="メニューを閉じる">×</button></div><h2 id="pg-drawer-title">ホームページの<br>遊び場</h2><p class="pg-drawer-intro">今日は、どこで遊ぼう。</p><nav class="pg-links" aria-label="遊び場のページ">${groups.map((name,i)=>'<h3>'+name+'</h3>'+pages.filter(p=>p.url!=='/'&&groupOf(p.url)===i).map(page => `<a href="${page.url}" ${path === page.url ? 'aria-current="page"' : ''}><span class="pg-link-icon" aria-hidden="true">${page.icon}</span><span><strong>${page.title}</strong><small>${page.sub}</small></span><span aria-hidden="true">${path === page.url ? '●' : '↗'}</span></a>`).join('')).join('')}<a href="/">遊び場のトップへ</a></nav><p class="pg-drawer-bottom">小さな好奇心から、ひろがる世界。</p>`;
-  document.body.append(button, drawer);
+  const menuSlot=document.querySelector('#menu-slot');
+  if(menuSlot){button.lastElementChild.textContent='メニュー';menuSlot.append(button)}
+  else document.body.append(button);
+  document.body.append(drawer);
   button.addEventListener('click', () => {
     drawer.showModal();
     button.setAttribute('aria-expanded', 'true');

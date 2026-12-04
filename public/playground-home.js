@@ -14,5 +14,5 @@
  if(a)link(r.url,a.querySelector('strong').textContent+' をもう一度開く')}
  document.querySelector('#returning').hidden=!shown.size;
  const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});const k=Math.floor(Date.parse(day)/86400000)%115;
- if(typeof QuickCatalog!=='undefined'){const q=k<5?['たい焼きは、どこから食べる？','集合の10分前に着いたら？','旅先で朝食をひとつ選ぶなら？','好きな場面に出会った本は？','映画のエンドロールが流れたら？'][k]:QuickCatalog.votes[k-5]?.[0];if(q)document.querySelector('.daily-choice').textContent='今日の一票　'+q+' ↗'}
+ if(typeof QuickCatalog!=='undefined'){const q=k<5?['たい焼きは、どこから食べる？','集合の10分前に着いたら？','旅先で朝食をひとつ選ぶなら？','好きな場面に出会った本は？','映画のエンドロールが流れたら？'][k]:QuickCatalog.votes[k-5]?.[0];if(q)document.querySelector('.daily-choice').textContent=q}
 })();
