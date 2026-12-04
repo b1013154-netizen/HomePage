@@ -29,3 +29,27 @@ a{color:inherit;text-underline-offset:.24em}a:focus-visible,button:focus-visible
 summary{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:46px;font-size:14px;font-weight:600;cursor:pointer}summary::after{content:'＋'}details[open]>summary::after{content:'−'}summary span+span,details[open]>summary span:first-child{display:none}details[open]>summary span+span{display:inline}
 #stories,#returning{padding:24px 0}#stories p{max-width:64ch}footer{border-top:1px solid var(--line);padding:20px 0 35px;flex-wrap:wrap;font-size:14px}
 @media(max-width:720px){.mast{min-height:54px}.title-line{padding:17px 0}.title-line h1{font-size:clamp(29px,8vw,39px)}.features{grid-template-columns:1fr;gap:9px}.feature{display:grid;grid-template-columns:minmax(0,1fr) 37%;border-radius:9px}.sample{grid-row:1;grid-column:2;height:auto;min-height:102px;position:relative}.sample img{position:absolute;inset:0;object-fit:cover}.caption{grid-row:1;grid-column:1;align-content:center;padding:11px 13px;gap:4px}.caption strong{font-size:clamp(17px,4.55vw,21px);line-height:1.38}.caption b{font-size:16px}.daily{margin:14px 0 8px;gap:11px;padding:11px 12px}.daily-choice{font-size:15px}.catalog-head{align-items:flex-start;flex-direction:column;gap:1px;padding:14px 0 4px}.catalog-head h2{font-size:24px}.catalog-head nav{gap:9px}.catalog-head nav a{padding:0 4px}.works{grid-template-columns:1fr}.shelf{padding:16px 0 5px}.shelf h2{font-size:20px}.portal-card{padding:10px 0}.brand{font-size:15px}}
+
+
+.brand-type { display:block; width:clamp(146px,16vw,196px); height:auto }
+.title-line h1 { flex:1; min-width:0 }
+.cover-title-type { display:block; width:min(100%,480px); height:auto }
+.cover .caption strong, .cover .portal-card strong, .cover .catalog-head h2,
+.cover .shelf h2, .cover #returning h2, .cover #stories h2, .cover .pg-links strong {
+  font-family:var(--type);
+  font-weight:400;
+  font-synthesis:none;
+  letter-spacing:.012em;
+}
+.cover .caption strong { line-height:1.45 }
+.cover .shelf h2 small { font-family:var(--type) }
+@media(max-width:720px) {
+  .cover-title-type { width:min(100%,255px) }
+  .title-line>a { flex:none }
+}
+
+@supports (mask-image: url("")) {
+  .lettering { display:inline-block; vertical-align:middle; width:var(--w); max-width:100%; aspect-ratio:var(--ratio); background:currentColor; mask:url('/assets/type/cover-headings.png') 0 var(--row)/var(--scale) auto no-repeat }
+  .lettering>span { position:absolute; width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+}
+@media(forced-colors:active){.lettering{display:inline;width:auto;mask:none;background:none}.lettering>span{position:static;width:auto;height:auto;clip-path:none}}
