@@ -2,6 +2,7 @@
   const path = location.pathname.replace(/\.html$/, '').replace(/\/$/, '').replace(/^\/index$/, '') || '/';
   const pages = [
     { url: '/', title: 'ホームページの遊び場', sub: 'すべての遊び場への入り口', icon: '⌂' },
+    {url:'/history-gacha',title:'歴史上の人物ガチャ',sub:'歴史人物1,000人のカードを集める',icon:'♜'},
     {"url": "/postcard", "title": "消印のない絵はがき", "sub": "言葉だけで旅先の絵を復元", "icon": "✉"},
     {"url": "/detective", "title": "閉店後のレシート探偵", "sub": "日替わりの事件を一か所の調査で推理", "icon": "☕"},
     {"url": "/future", "title": "昨日の自分からの出題", "sub": "未来の自分の答えを封印", "icon": "✎"},
