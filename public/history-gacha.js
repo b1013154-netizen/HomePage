@@ -34,28 +34,6 @@
     }
     return 'LR';
   }
-  function engrave(canvas, id) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const size = canvas.width = canvas.height = 240;
-    const lobes = 5 + id % 9, twist = (id % 37) / 37;
-    ctx.translate(size/2, size/2);
-    ctx.strokeStyle = '#e9d397';
-    for (let band = 0; band < 12; band++) {
-      ctx.beginPath();
-      for (let step = 0; step <= 360; step++) {
-        const a = step * Math.PI / 180;
-        const r = 86 + 14 * Math.cos(lobes*a + band*.27 + twist) + 10 * Math.cos(2*a - band*.16);
-        const x = r*Math.cos(a), y = r*Math.sin(a);
-        if (!step) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      }
-      ctx.globalAlpha = .56;
-      ctx.stroke();
-    }
-    for (const radius of [56,60,114,117]) {
-      ctx.beginPath(); ctx.arc(0,0,radius,0,2*Math.PI); ctx.stroke();
-    }
-  }
   function card(person, grade, footer, index) {
     const el = document.createElement('article');
     el.className = 'card';
@@ -63,17 +41,52 @@
     const palette = ['#203c44','#49312d','#343752','#21483e','#403749','#43422f'];
     el.style.setProperty('--ink',palette[person.id % palette.length]);
     el.style.setProperty('--delay',index*35+'ms');
-    el.innerHTML = '<div class="cardtop"><span class="serial"></span><b></b></div><div class="seal" aria-hidden="true"><canvas></canvas><strong></strong></div><h3></h3><p></p><div class="cardfoot"><span></span><a target="_blank" rel="noopener">人物を調べる ↗</a></div>';
+    el.innerHTML = '<div class="cardtop"><span class="serial"></span><b></b></div><div class="seal portrait"><img loading="lazy" alt=""><small></small></div><h3></h3><p class="category"></p><p class="bio"></p><div class="cardfoot"><span></span><a target="_blank" rel="noopener">人物を調べる ↗</a></div>';
     el.querySelector('.serial').textContent = '№ ' + String(person.id).padStart(4,'0');
     el.querySelector('b').textContent = grade;
-    const sigil = person.name.replace(/（.*|[・＝]/g,'');
-    el.querySelector('.seal strong').textContent = sigil.slice(0,1);
-    engrave(el.querySelector('canvas'),person.id);
+    const img = el.querySelector('img');
+    img.src = person.picture;
+    img.alt = person.name + (person.file ? 'の肖像資料' : 'の想像画');
+    el.querySelector('.portrait small').textContent = person.file ? '肖像資料' : '想像画';
+    el.querySelector('.bio').textContent = person.bio;
     el.querySelector('h3').textContent = person.name;
     el.querySelector('p').textContent = person.region + ' ／ ' + person.field;
     el.querySelector('.cardfoot span').textContent = footer;
     const link = el.querySelector('a');
-    link.href = 'https://ja.wikipedia.org/w/index.php?search=' + encodeURIComponent(person.name.replace('（',' (').replace('）',')'));
+    link.href = 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(person.article || person.name);
+    const sources = document.createElement('details');
+    const label = document.createElement('summary');
+    label.textContent = '出典・クレジット';
+    sources.append(label);
+    const article = link.cloneNode(false);
+    article.textContent = '人物紹介の参考：日本語版Wikipedia';
+    sources.append(article, document.createElement('br'));
+    const license = link.cloneNode(false);
+    license.href = 'https://creativecommons.org/licenses/by-sa/4.0/';
+    license.textContent = '本文：CC BY-SA 4.0';
+    sources.append(license);
+    if (person.file) {
+      const credit = link.cloneNode(false);
+      credit.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(person.file);
+      credit.textContent = '画像：' + person.credit;
+      sources.append(document.createElement('br'), credit);
+      if (person.licenseUrl) {
+        const terms = link.cloneNode(false);
+        terms.href = person.licenseUrl;
+        terms.textContent = person.license;
+        sources.append(' ／ ', terms);
+      }
+    }
+    if (!person.file) {
+      sources.append(document.createElement('br'), '人物イラスト：遊び場制作（想像画）');
+      if (person.referenceFile) {
+        const record = link.cloneNode(false);
+        record.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(person.referenceFile);
+        record.textContent = 'この人物の関連資料を見る';
+        sources.append(document.createElement('br'), record);
+      }
+    }
+    el.append(sources);
     link.setAttribute('aria-label',person.name+'を調べる（新しいタブ）');
     if (grade !== 'N' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.addEventListener('pointermove', e => {
@@ -122,13 +135,92 @@
       pulls.push(card(person,grade,fresh?'初入手':copies[grade]+'枚目',i));
     }
     try { localStorage.setItem(key,JSON.stringify(album)); } catch { saved = false; }
-    $('results').hidden = false;
-    $('drawn').replaceChildren(...pulls);
+    beginOpening(pulls);
     $('notice').textContent = amount+'枚開封しました。'+(saved?'':'このブラウザでは保存できません。');
     renderAlbum();
   }
+  const opening = $('opening');
+  let pack = [], cursor = 0, phase = '', timer;
+  function stage(next, action, message) {
+    phase = next;
+    const titles = {sealed:'パックを開封', extracting:'カードを取り出す', back:'次のカード', face:'引いたカード'};
+    $('open-title').textContent = titles[next];
+    opening.dataset.phase = next;
+    $('step').textContent = action;
+    $('step').disabled = next === 'extracting';
+    $('reveal-status').textContent = message;
+  }
+  function beginOpening(cards) {
+    pack = cards;
+    cursor = 0;
+    $('front').replaceChildren();
+    opening.removeAttribute('data-level');
+    $('progress').textContent = cards.length + '枚入り';
+    stage('sealed','パックを開ける','封を切ってカードを取り出そう。');
+    opening.showModal();
+    $('step').focus();
+  }
+  function showBack() {
+    // Load the next portrait while the back is on screen, especially on mobile.
+    const image = pack[cursor].querySelector('img');
+    image.loading = 'eager';
+    image.decode().catch(() => {});
+    opening.removeAttribute('data-level');
+    $('front').replaceChildren();
+    $('sparks').replaceChildren();
+    $('progress').textContent = (cursor+1) + ' / ' + pack.length + ' 枚';
+    stage('back','カードをめくる','裏向きのカードを1枚めくろう。');
+    $('step').focus();
+  }
+  function advance() {
+    if (phase === 'sealed') {
+      stage('extracting','取り出しています…','パックからカードを取り出しています。');
+      timer = setTimeout(showBack, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 920);
+    } else if (phase === 'back') {
+      const face = pack[cursor];
+      const rank = grades.findIndex(([g])=>g===face.dataset.grade);
+      opening.dataset.level = String(rank);
+      $('front').replaceChildren(face);
+      const sparks = $('sparks');
+      sparks.replaceChildren();
+      if (rank >= 2) {
+        const fragment = document.createDocumentFragment();
+        const number = 4 + rank * 3;
+        for (let i=0;i<number;i++) {
+          const spark = document.createElement('i');
+          const angle = 2*Math.PI*i/number;
+          const radius = (i%3===0?125:90) + rank*3;
+          spark.style.setProperty('--x',Math.round(Math.cos(angle)*radius)+'px');
+          spark.style.setProperty('--y',Math.round(Math.sin(angle)*radius)+'px');
+          spark.style.setProperty('--trail',(i%4)*75+'ms');
+          fragment.append(spark);
+        }
+        sparks.append(fragment);
+      }
+      stage('face', cursor+1===pack.length ? '結果を見る' : '次の1枚へ',
+        face.dataset.grade + '　' + face.querySelector('h3').textContent);
+      if (rank >= 2) $('open-title').textContent = grades[rank][1];
+    } else if (phase === 'face') {
+      if (++cursor === pack.length) opening.close();
+      else showBack();
+    }
+  }
+  $('step').onclick = advance;
+  $('chamber').onclick = e => { if (!e.target.closest('a,details') && phase !== 'face') advance(); };
+  $('skip').onclick = ()=>opening.close();
+  opening.addEventListener('close',()=>{
+    clearTimeout(timer);
+    $('drawn').replaceChildren(...pack);
+    $('results').hidden = false;
+    const heading = $('results').querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus();
+    $('front').replaceChildren();
+    pack = [];
+    phase = '';
+  });
   async function start() {
-    const response = await fetch('/history-people.json');
+    const response = await fetch('/history-people.json?v=portraits-1');
     if (!response.ok) throw Error();
     people = (await response.json()).map((p,i)=>({...p,id:i+1}));
     byName = new Map(people.map(p=>[p.name,p]));
