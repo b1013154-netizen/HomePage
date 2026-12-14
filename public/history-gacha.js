@@ -1,3 +1,5 @@
+import {initStudio} from './history-studio.js';
+let studio;
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -37,7 +39,7 @@
   function card(person, grade, footer, index) {
     const el = document.createElement('article');
     el.className = 'card';
-    el.dataset.grade = grade;
+    el.dataset.grade = grade; el.dataset.person = person.id;
     const palette = ['#203c44','#49312d','#343752','#21483e','#403749','#43422f'];
     el.style.setProperty('--ink',palette[person.id % palette.length]);
     el.style.setProperty('--delay',index*35+'ms');
@@ -272,6 +274,7 @@
     heading.tabIndex = -1;
     heading.focus();
     $('front').replaceChildren();
+    studio.onPack(pack.map(el=>({id:+el.dataset.person,grade:el.dataset.grade})), $("pool").value?500:1000);
     pack = [];
     phase = '';
   });
@@ -281,6 +284,7 @@
     people = (await response.json()).map((p,i)=>({...p,id:i+1}));
     byName = new Map(people.map(p=>[p.name,p]));
     try { album = readCollection(); } catch {}
+    studio = initStudio(people,album,grades);
     renderAlbum();
     $('single').onclick = ()=>draw(1);
     $('ten').onclick = ()=>draw(10);
